@@ -85,6 +85,12 @@ const MODE_LABELS: Array<{ value: Mode; label: string }> = [
 ]
 
 const BRIDGE_SOURCE_NETWORKS: BridgeSourceNetwork[] = ['Ethereum', 'Base', 'Arbitrum', 'Avalanche', 'Polygon', 'Optimism']
+const FUTURE_BRIDGE_ROUTES = ['Arc <-> Base', 'Arc <-> Ethereum', 'Arc <-> Arbitrum'] as const
+const BRIDGE_ROADMAP_ITEMS = [
+  'Circle CCTP route discovery',
+  'Cross-chain transfer status tracking',
+  'Receipt verification on source and destination chains',
+] as const
 
 function nowMs(): number {
   return new Date().getTime()
@@ -414,11 +420,48 @@ function BridgeMode({ onSummaryChange }: { onSummaryChange?: (summary: BridgeSum
     >
       <div className="space-y-4">
         <div className="rounded-2xl border border-amber-400/20 bg-amber-500/[0.07] p-4">
-          <p className="text-sm font-semibold text-amber-200">Bridge is on the roadmap</p>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-amber-200">Bridge is on the roadmap</p>
+            <span className="shrink-0 rounded-full border border-amber-300/25 bg-amber-500/[0.12] px-2 py-0.5 text-[10px] font-semibold text-amber-200">Coming Soon</span>
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-amber-100/65">
             Cross-chain bridging powered by Circle infrastructure is currently under development.
           </p>
         </div>
+
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/42">Supported Future Routes</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {FUTURE_BRIDGE_ROUTES.map((route) => (
+              <div key={route} className="rounded-xl border border-blue-400/15 bg-blue-500/[0.055] px-3 py-2 text-xs font-semibold text-blue-100/80">
+                {route}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+          <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wider text-white/42">Planned Integration</p>
+            <span className="w-fit rounded-full border border-emerald-400/20 bg-emerald-500/[0.08] px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300/80">Circle CCTP</span>
+          </div>
+          <p className="text-xs leading-relaxed text-white/38">
+            Planned bridge execution will use Circle Cross-Chain Transfer Protocol for supported USDC routes when the integration is ready.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/42">Roadmap</p>
+          <div className="space-y-2">
+            {BRIDGE_ROADMAP_ITEMS.map((item) => (
+              <div key={item} className="flex items-center gap-3 text-xs text-white/45">
+                <span className="h-2 w-2 rounded-full bg-amber-300/70" />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <FieldLabel>From network</FieldLabel>
