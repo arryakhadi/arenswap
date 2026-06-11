@@ -23,6 +23,7 @@
  *   CIRCLE_KIT_KEY  — Circle App Kit key, format: KIT_KEY:{keyId}:{keySecret}
  */
 
+import { formatUnits } from 'viem'
 import { NextRequest, NextResponse } from 'next/server'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -291,12 +292,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (d.estimatedAmount && typeof d.estimatedAmount === 'string') {
     try {
       const raw = BigInt(d.estimatedAmount)
-      const divisor = Math.pow(10, tokenOutDecimals)
-      const human = Number(raw) / divisor
-      estimatedAmountFormatted = human.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: tokenOutDecimals,
-      })
+      estimatedAmountFormatted = formatUnits(raw, tokenOutDecimals)
     } catch {
       estimatedAmountFormatted = null
     }

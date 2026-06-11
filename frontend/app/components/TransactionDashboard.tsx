@@ -74,9 +74,8 @@ interface PortfolioSummaryState {
 
 const MODE_LABELS: Array<{ value: Mode; label: string }> = [
   { value: 'swap', label: 'Swap' },
-  { value: 'bridge', label: 'Bridge' },
   { value: 'send', label: 'Send' },
-  { value: 'batch', label: 'Batch' },
+  { value: 'batch', label: 'Multi-send' },
   { value: 'portfolio', label: 'Portfolio' },
   { value: 'approvals', label: 'Approvals' },
   { value: 'history', label: 'History' },
@@ -465,6 +464,12 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
 
   const showSendStatus = status !== 'idle'
   const sendHasFailed = status === 'rejected' || status === 'error'
+  const addressBookSaveError = useMemo(() => {
+    if (label.trim().length === 0) return 'Enter a label before saving.'
+    if (!isAddress(recipient)) return 'Enter a valid recipient address before saving.'
+    if (recipient.toLowerCase() === zeroAddress.toLowerCase()) return 'Cannot save the zero address.'
+    return null
+  }, [label, recipient])
   const sendSteps = [
     { key: 'preparing', label: 'Preparing', state: status === 'review' ? 'active' : status === 'idle' ? 'muted' : 'complete' },
     { key: 'wallet', label: sendHasFailed && !txHash ? 'Wallet confirmation failed' : 'Wallet confirmation', state: sendHasFailed && !txHash ? 'failed' : status === 'pending' && !txHash ? 'active' : txHash || status === 'success' || status === 'verification_failed' ? 'complete' : 'muted' },
@@ -571,8 +576,11 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3">
             <div className="mb-2 flex gap-2">
               <input value={label} onChange={(event) => setLabel(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white outline-none" placeholder="Address label" />
-              <button type="button" onClick={() => addOrUpdate(label, recipient)} className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-semibold text-white/45 hover:text-white/75">Save</button>
+              <button type="button" onClick={() => addOrUpdate(label.trim(), recipient.trim())} disabled={!!addressBookSaveError} className="rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-semibold text-white/45 hover:text-white/75 disabled:cursor-not-allowed disabled:opacity-30">Save</button>
             </div>
+            {addressBookSaveError && label.trim().length > 0 && (
+              <p className="mb-2 text-xs text-amber-300/75">{addressBookSaveError}</p>
+            )}
             <div className="max-h-24 space-y-1 overflow-auto">
               {entries.length === 0 ? (
                 <p className="text-xs text-white/30">No saved addresses yet. Enter a recipient and label, then save it here.</p>
@@ -609,6 +617,7 @@ function BatchMode() {
   const [token, setToken] = useState<SupportedToken>('USDC')
   const [rows, setRows] = useState([{ recipient: '', amount: '' }])
   const [csv, setCsv] = useState('')
+  const [csvWarning, setCsvWarning] = useState<string | null>(null)
   const [review, setReview] = useState(false)
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState<Array<{ recipient: string; status: string; txHash?: string }>>([])
@@ -629,11 +638,36 @@ function BatchMode() {
   ] satisfies Array<{ key: string; label: string; state: PublicStepState }>
 
   function importCsv() {
-    const next = csv.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 5).map((line) => {
-      const [recipient = '', amount = ''] = line.split(',').map((part) => part.trim())
-      return { recipient, amount }
+    const lines = csv.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    const dataLines = lines.filter((line, index) => {
+      if (index !== 0) return true
+      const [first = '', second = ''] = line.split(',').map((part) => part.trim().toLowerCase())
+      return !((first === 'address' || first === 'recipient' || first === 'wallet') && second === 'amount')
     })
-    if (next.length > 0) setRows(next)
+    const validRows: Array<{ recipient: string; amount: string }> = []
+    let rejected = 0
+
+    for (const line of dataLines) {
+      if (validRows.length >= 5) break
+      const [recipient = '', amount = '', ...extra] = line.split(',').map((part) => part.trim())
+      const parsed = parseTokenAmount(amount, token)
+      if (extra.length > 0 || !isAddress(recipient) || recipient.toLowerCase() === zeroAddress.toLowerCase() || !parsed) {
+        rejected += 1
+        continue
+      }
+      validRows.push({ recipient, amount })
+    }
+
+    if (validRows.length > 0) setRows(validRows)
+    if (rejected > 0) {
+      setCsvWarning(`${rejected} CSV row${rejected === 1 ? '' : 's'} skipped. Use address,amount with a valid non-zero EVM address and positive ${token} amount.`)
+    } else if (dataLines.length > validRows.length) {
+      setCsvWarning('Only the first 5 valid CSV rows were imported.')
+    } else if (validRows.length === 0) {
+      setCsvWarning('No valid CSV rows found. Use address,amount with one recipient per line.')
+    } else {
+      setCsvWarning(null)
+    }
   }
 
   async function runBatch() {
@@ -665,11 +699,11 @@ function BatchMode() {
           amount: row.amount,
           recipient: row.recipient,
           txHash: hash,
-          verificationSummary: verified ? 'Expected batch transfer detected.' : 'Receipt confirmed but transfer verification failed.',
+          verificationSummary: verified ? 'Expected multi-send transfer detected.' : 'Receipt confirmed but transfer verification failed.',
         })
         if (!verified) break
       } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Batch transaction failed.'
+        const msg = error instanceof Error ? error.message : 'Multi-send transaction failed.'
         const rejected = isUserRejection(msg)
         setResults((prev) => [...prev, { recipient: row.recipient, status: rejected ? 'rejected' : 'failed' }])
         addTransaction({
@@ -693,11 +727,11 @@ function BatchMode() {
   }
 
   return (
-    <UtilityCard title="Batch Send">
+    <UtilityCard title="Multi-send">
       {!isConnected ? <WalletGate /> : chainId !== ARC_TESTNET_CHAIN_ID ? <ChainGate /> : (
         <div className="space-y-4">
-          {review && <ReviewDialog title="Review Batch Send" rows={[{ label: 'Token', value: token }, { label: 'Recipients', value: String(rows.length) }, { label: 'Total', value: `${formatTokenAmount(total, token)} ${token}` }]} warning="Batch send v1 sends one wallet transaction per recipient." onCancel={() => setReview(false)} onConfirm={runBatch} />}
-          <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-300/80">Batch send v1 sends one wallet transaction per recipient.</p>
+          {review && <ReviewDialog title="Review Multi-send" rows={[{ label: 'Token', value: token }, { label: 'Recipients', value: String(rows.length) }, { label: 'Total', value: `${formatTokenAmount(total, token)} ${token}` }]} warning="Multi-send sends one wallet transaction per recipient. This is not an atomic batch." onCancel={() => setReview(false)} onConfirm={runBatch} />}
+          <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-300/80">Multi-send sends one wallet transaction per recipient. This is not an atomic batch.</p>
           <TokenSelect value={token} onChange={setToken} disabled={running} />
           <div className="space-y-2">
             {rows.map((row, index) => (
@@ -709,10 +743,11 @@ function BatchMode() {
             ))}
           </div>
           <button type="button" onClick={() => rows.length < 5 && setRows((prev) => [...prev, { recipient: '', amount: '' }])} disabled={rows.length >= 5 || running} className="w-full rounded-xl border border-white/[0.08] py-2 text-xs font-semibold text-white/45 hover:text-white/75 disabled:opacity-30">Add recipient</button>
-          <textarea value={csv} onChange={(event) => setCsv(event.target.value)} className="h-20 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white outline-none" placeholder="address,amount" />
+          <textarea value={csv} onChange={(event) => { setCsv(event.target.value); setCsvWarning(null) }} className="h-20 w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white outline-none" placeholder="address,amount" />
           <button type="button" onClick={importCsv} disabled={running} className="text-xs font-semibold text-white/40 hover:text-white/70">Import CSV rows</button>
+          {csvWarning && <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-300/80">{csvWarning}</p>}
           <p className="text-xs text-white/35">Total: {formatTokenAmount(total, token)} {token}</p>
-          <PrimaryButton disabled={invalid || running} onClick={() => setReview(true)}>{running ? 'Batch running...' : 'Review batch'}</PrimaryButton>
+          <PrimaryButton disabled={invalid || running} onClick={() => setReview(true)}>{running ? 'Multi-send running...' : 'Review multi-send'}</PrimaryButton>
           {showBatchStatus && <PublicStatusTimeline steps={batchSteps} />}
           {results.length > 0 && <div className="space-y-2">{results.map((result, index) => <div key={`${result.recipient}-${index}`} className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs"><span className="truncate text-white/45">{truncateHash(result.recipient)}</span><span className="text-white/65">{result.status}</span></div>)}</div>}
         </div>
@@ -986,7 +1021,7 @@ function ApprovalsMode({ onSafetyChange }: { onSafetyChange?: (safety: ApprovalS
 
 function formatHistoryType(type: TransactionType | undefined): string {
   const value = type ?? 'swap'
-  if (value === 'batch_send') return 'Batch'
+  if (value === 'batch_send') return 'Multi-send'
   if (value === 'revoke') return 'Approval'
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
@@ -1058,7 +1093,7 @@ function HistoryMode({ selectedId, onSelect }: { selectedId: string | null; onSe
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
           {(['all', 'swap', 'send', 'batch_send', 'approval', 'revoke'] as const).map((item) => (
-            <button key={item} type="button" onClick={() => setFilter(item)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === item ? 'border-blue-500/40 bg-blue-500/15 text-blue-300' : 'border-white/[0.08] text-white/35 hover:text-white/65'}`}>{item === 'batch_send' ? 'Batch' : item === 'all' ? 'All' : item === 'revoke' ? 'Revoke' : item}</button>
+            <button key={item} type="button" onClick={() => setFilter(item)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === item ? 'border-blue-500/40 bg-blue-500/15 text-blue-300' : 'border-white/[0.08] text-white/35 hover:text-white/65'}`}>{item === 'batch_send' ? 'Multi-send' : item === 'all' ? 'All' : item === 'revoke' ? 'Revoke' : item}</button>
           ))}
         </div>
         <div className="flex gap-2">
@@ -1072,7 +1107,7 @@ function HistoryMode({ selectedId, onSelect }: { selectedId: string | null; onSe
             </p>
             <p className="mt-1 text-xs leading-relaxed text-white/35">
               {filter === 'all'
-                ? 'Your swaps, sends, approvals, and batch transfers will appear here.'
+                ? 'Your swaps, sends, approvals, and multi-send transfers will appear here.'
                 : `No ${filter.replace('_', ' ')} records are stored locally yet.`}
             </p>
           </div>
@@ -1237,7 +1272,7 @@ function DashboardSideRail({
       )}
 
       {mode === 'batch' && (
-        <SidePanel title="Batch Review">
+        <SidePanel title="Multi-send Review">
           <div className="space-y-1">
             <MiniRow label="Recipients" value="Up to 5" />
             <MiniRow label="Total" value="Calculated in form" />
@@ -1283,7 +1318,7 @@ export default function TransactionDashboard() {
   return (
     <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 xl:max-w-7xl xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start xl:gap-6">
       <div className="xl:col-span-2">
-        <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-white/[0.075] bg-[#10131b]/72 p-1.5 shadow-xl shadow-black/20 backdrop-blur-xl sm:grid-cols-7">
+        <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-white/[0.075] bg-[#10131b]/72 p-1.5 shadow-xl shadow-black/20 backdrop-blur-xl sm:grid-cols-6">
         {MODE_LABELS.map((item) => (
           <button
             key={item.value}

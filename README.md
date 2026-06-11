@@ -6,7 +6,7 @@ Arenswap is a Next.js Arc Testnet transaction utility for supported Circle token
 
 - Swap with Circle Swap Kit
 - Send Token
-- Batch Send
+- Multi-send
 - Transaction History
 - Approval Manager
 - Faucet Helper / Top-up Guide
@@ -85,7 +85,7 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=...
 
 `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is required for mobile wallet connection through WalletConnect and wallet deep links. Get it from WalletConnect/Reown Cloud, add it to local `frontend/.env.local`, and add it to Vercel Environment Variables. This value is public and safe to expose, unlike `CIRCLE_KIT_KEY`.
 
-Do not use private keys in this project. Swaps, sends, batch sends, and revokes are executed by the connected user wallet only.
+Do not use private keys in this project. Swaps, sends, multi-sends, and revokes are executed by the connected user wallet only.
 
 ## Transaction Integrity
 
@@ -99,12 +99,13 @@ For swaps:
 - The input token balance must decrease by the real swap input amount.
 - The output token balance must increase.
 
-For sends and batch sends:
+For sends and multi-sends:
 
 - The wallet signs each transfer.
 - The app waits for the transaction receipt.
 - The app checks the expected ERC-20 `Transfer` event where possible.
 - If a receipt confirms but verification fails, the UI records a verification warning instead of fake success.
+- Multi-send currently sends one wallet transaction per recipient. It is not an atomic batch and does not use a batch contract.
 
 For approvals:
 
