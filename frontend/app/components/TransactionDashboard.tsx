@@ -11,7 +11,7 @@ import {
   useWalletClient,
 } from 'wagmi'
 import CircleSwapBox, { type SwapSummaryState } from '@/app/components/CircleSwapBox'
-import { useAddressBook } from '@/app/hooks/useAddressBook'
+import { useAddressBook, type AddressBookEntry } from '@/app/hooks/useAddressBook'
 import { useSwapHistory, type SwapHistoryEntry, type TransactionType } from '@/app/hooks/useSwapHistory'
 import { hasWalletConnectProjectId } from '@/app/lib/walletEnv'
 import {
@@ -488,6 +488,49 @@ function BridgeMode({ onSummaryChange }: { onSummaryChange?: (summary: BridgeSum
   )
 }
 
+function AddressBookSection({
+  title,
+  entries,
+  emptyText,
+  onSelect,
+  onToggleFavorite,
+  onRemove,
+}: {
+  title: string
+  entries: AddressBookEntry[]
+  emptyText: string
+  onSelect: (address: `0x${string}`) => void
+  onToggleFavorite: (id: string) => void
+  onRemove: (id: string) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wider text-white/38">{title}</p>
+        <span className="rounded-full border border-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-white/30">{entries.length}</span>
+      </div>
+      {entries.length === 0 ? (
+        <p className="rounded-xl border border-white/[0.06] bg-white/[0.015] px-3 py-2 text-xs text-white/28">{emptyText}</p>
+      ) : (
+        <div className="max-h-36 space-y-1 overflow-auto pr-1">
+          {entries.map((entry) => (
+            <div key={entry.id} className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs">
+              <button type="button" onClick={() => onSelect(entry.address)} className="min-w-0 flex-1 text-left hover:text-white/80">
+                <span className="block truncate font-semibold text-white/58">{entry.label}</span>
+                <span className="block truncate font-mono text-[10px] text-white/28">{entry.address}</span>
+              </button>
+              <button type="button" onClick={() => onToggleFavorite(entry.id)} className={`rounded-lg border px-2 py-1 text-[10px] font-semibold ${entry.favorite ? 'border-amber-400/25 bg-amber-500/[0.10] text-amber-300' : 'border-white/[0.08] text-white/35 hover:text-white/65'}`}>
+                {entry.favorite ? 'Pinned' : 'Pin'}
+              </button>
+              <button type="button" onClick={() => onRemove(entry.id)} className="rounded-lg border border-white/[0.08] px-2 py-1 text-[10px] font-semibold text-white/25 hover:text-red-300">Delete</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedToken; onSummaryChange?: (summary: SendSummaryState) => void }) {
   const { address, isConnected } = useAccount()
   const chainId = useChainId()
@@ -495,11 +538,12 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
   const { data: walletClient } = useWalletClient()
   const { balances, loading, refresh } = useTokenBalances()
   const { addTransaction } = useSwapHistory()
-  const { entries, addOrUpdate, remove } = useAddressBook()
+  const { entries, addOrUpdate, addRecentRecipient, toggleFavorite, remove } = useAddressBook()
   const [token, setToken] = useState<SupportedToken>(presetToken ?? 'USDC')
   const [recipient, setRecipient] = useState('')
   const [amount, setAmount] = useState('')
   const [label, setLabel] = useState('')
+  const [addressSearch, setAddressSearch] = useState('')
   const gasMode: GasMode = 'User pays gas'
   const [status, setStatus] = useState<TxStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -544,6 +588,25 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
     if (recipient.toLowerCase() === zeroAddress.toLowerCase()) return 'Cannot save the zero address.'
     return null
   }, [label, recipient])
+  const filteredAddressEntries = useMemo(() => {
+    const query = addressSearch.trim().toLowerCase()
+    if (!query) return entries
+    return entries.filter((entry) => (
+      entry.label.toLowerCase().includes(query) ||
+      entry.address.toLowerCase().includes(query)
+    ))
+  }, [addressSearch, entries])
+  const favoriteEntries = useMemo(
+    () => filteredAddressEntries.filter((entry) => entry.favorite),
+    [filteredAddressEntries],
+  )
+  const recentEntries = useMemo(
+    () => filteredAddressEntries
+      .filter((entry) => entry.lastUsedAt !== null)
+      .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
+      .slice(0, 8),
+    [filteredAddressEntries],
+  )
   const sendSteps = [
     { key: 'preparing', label: 'Preparing', state: status === 'review' ? 'active' : status === 'idle' ? 'muted' : 'complete' },
     { key: 'wallet', label: sendHasFailed && !txHash ? 'Wallet confirmation failed' : 'Wallet confirmation', state: sendHasFailed && !txHash ? 'failed' : status === 'pending' && !txHash ? 'active' : txHash || status === 'success' || status === 'verification_failed' ? 'complete' : 'muted' },
@@ -575,6 +638,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
       setStatus(nextStatus)
       setMessage(verified ? 'Send verified from transfer events.' : 'Transaction confirmed, but expected transfer was not detected.')
       if (verified) {
+        addRecentRecipient(recipient)
         setReceiptModal({
           txHash: hash,
           token,
@@ -642,12 +706,6 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
           <div className="space-y-1">
             <FieldLabel>Recipient</FieldLabel>
             <input value={recipient} onChange={(event) => setRecipient(event.target.value)} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none focus:border-blue-500/50" placeholder="0x..." />
-            {entries.length > 0 && (
-              <select value="" onChange={(event) => setRecipient(event.target.value)} className="w-full rounded-xl border border-white/[0.08] bg-white/[0.06] px-3 py-2 text-xs text-white/70 outline-none">
-                <option value="" className="bg-[#111318]">Select saved address</option>
-                {entries.map((entry) => <option key={entry.id} value={entry.address} className="bg-[#111318]">{entry.label} - {truncateHash(entry.address)}</option>)}
-              </select>
-            )}
           </div>
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <div className="space-y-1">
@@ -664,17 +722,37 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
             {addressBookSaveError && label.trim().length > 0 && (
               <p className="mb-2 text-xs text-amber-300/75">{addressBookSaveError}</p>
             )}
-            <div className="max-h-24 space-y-1 overflow-auto">
-              {entries.length === 0 ? (
-                <p className="text-xs text-white/30">No saved addresses yet. Enter a recipient and label, then save it here.</p>
-              ) : (
-                entries.map((entry) => (
-                  <div key={entry.id} className="flex items-center justify-between gap-2 text-xs text-white/40">
-                    <button type="button" onClick={() => setRecipient(entry.address)} className="min-w-0 truncate text-left hover:text-white/70">{entry.label}: {truncateHash(entry.address)}</button>
-                    <button type="button" onClick={() => remove(entry.id)} className="text-white/25 hover:text-red-300">Delete</button>
-                  </div>
-                ))
-              )}
+            <div className="space-y-3">
+              <input
+                value={addressSearch}
+                onChange={(event) => setAddressSearch(event.target.value)}
+                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs text-white outline-none focus:border-blue-500/40"
+                placeholder="Search label or address"
+              />
+              <AddressBookSection
+                title="Favorites"
+                entries={favoriteEntries}
+                emptyText={addressSearch ? 'No favorite contacts match your search.' : 'Pin contacts to keep them here.'}
+                onSelect={setRecipient}
+                onToggleFavorite={toggleFavorite}
+                onRemove={remove}
+              />
+              <AddressBookSection
+                title="Recent Recipients"
+                entries={recentEntries}
+                emptyText={addressSearch ? 'No recent recipients match your search.' : 'Successful recipients appear here automatically.'}
+                onSelect={setRecipient}
+                onToggleFavorite={toggleFavorite}
+                onRemove={remove}
+              />
+              <AddressBookSection
+                title="All Contacts"
+                entries={filteredAddressEntries}
+                emptyText={addressSearch ? 'No saved contacts match your search.' : 'No saved contacts yet. Enter a recipient and label, then save it here.'}
+                onSelect={setRecipient}
+                onToggleFavorite={toggleFavorite}
+                onRemove={remove}
+              />
             </div>
           </div>
           <PrimaryButton disabled={!!validation || status === 'pending'} onClick={() => setStatus('review')}>
@@ -728,6 +806,7 @@ function BatchMode() {
   const { data: walletClient } = useWalletClient()
   const { balances, refresh } = useTokenBalances()
   const { addTransaction } = useSwapHistory()
+  const { addRecentRecipient } = useAddressBook()
   const [token, setToken] = useState<SupportedToken>('USDC')
   const [rows, setRows] = useState([{ recipient: '', amount: '' }])
   const [csv, setCsv] = useState('')
@@ -812,6 +891,7 @@ function BatchMode() {
         const status = verified ? 'confirmed' : 'verification failed'
         if (verified) confirmedCount += 1
         if (verified) {
+          addRecentRecipient(row.recipient)
           latestReceipt = {
             txHash: hash,
             token,

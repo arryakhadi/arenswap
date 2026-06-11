@@ -11,6 +11,10 @@ export interface AddressBookEntry {
   label: string
   address: `0x${string}`
   createdAt: number
+  updatedAt: number
+  lastUsedAt: number | null
+  useCount: number
+  favorite: boolean
 }
 
 function loadAddressBook(): AddressBookEntry[] {
@@ -25,6 +29,10 @@ function loadAddressBook(): AddressBookEntry[] {
         label: String(entry.label ?? '').slice(0, 48),
         address: String(entry.address ?? '') as `0x${string}`,
         createdAt: Number(entry.createdAt ?? Date.now()),
+        updatedAt: Number(entry.updatedAt ?? entry.createdAt ?? Date.now()),
+        lastUsedAt: typeof entry.lastUsedAt === 'number' ? entry.lastUsedAt : null,
+        useCount: Number(entry.useCount ?? 0),
+        favorite: Boolean(entry.favorite),
       }))
       .filter((entry) => isAddress(entry.address))
       .slice(0, MAX_ENTRIES)
@@ -52,16 +60,21 @@ export function useAddressBook() {
   const addOrUpdate = useCallback((label: string, address: string) => {
     if (!isAddress(address)) return false
     const normalized = address as `0x${string}`
+    const now = Date.now()
     setEntries((prev) => {
       const existing = prev.find((entry) => entry.address.toLowerCase() === normalized.toLowerCase())
       const next = existing
-        ? prev.map((entry) => entry.id === existing.id ? { ...entry, label: label.trim() || entry.label } : entry)
+        ? prev.map((entry) => entry.id === existing.id ? { ...entry, label: label.trim() || entry.label, updatedAt: now } : entry)
         : [
             {
-              id: `${Date.now()}-${normalized.slice(2, 8)}`,
+              id: `${now}-${normalized.slice(2, 8)}`,
               label: label.trim() || `${normalized.slice(0, 6)}...${normalized.slice(-4)}`,
               address: normalized,
-              createdAt: Date.now(),
+              createdAt: now,
+              updatedAt: now,
+              lastUsedAt: null,
+              useCount: 0,
+              favorite: false,
             },
             ...prev,
           ]
@@ -69,6 +82,54 @@ export function useAddressBook() {
       return next.slice(0, MAX_ENTRIES)
     })
     return true
+  }, [])
+
+  const addRecentRecipient = useCallback((address: string, label?: string) => {
+    if (!isAddress(address)) return false
+    const normalized = address as `0x${string}`
+    const now = Date.now()
+    setEntries((prev) => {
+      const existing = prev.find((entry) => entry.address.toLowerCase() === normalized.toLowerCase())
+      const next = existing
+        ? prev.map((entry) => entry.id === existing.id
+          ? {
+              ...entry,
+              label: label?.trim() || entry.label,
+              updatedAt: now,
+              lastUsedAt: now,
+              useCount: entry.useCount + 1,
+            }
+          : entry)
+        : [
+            {
+              id: `${now}-${normalized.slice(2, 8)}`,
+              label: label?.trim() || `${normalized.slice(0, 6)}...${normalized.slice(-4)}`,
+              address: normalized,
+              createdAt: now,
+              updatedAt: now,
+              lastUsedAt: now,
+              useCount: 1,
+              favorite: false,
+            },
+            ...prev,
+          ]
+      const sorted = next.sort((a, b) => {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1
+        return (b.lastUsedAt ?? b.updatedAt) - (a.lastUsedAt ?? a.updatedAt)
+      })
+      saveAddressBook(sorted)
+      return sorted.slice(0, MAX_ENTRIES)
+    })
+    return true
+  }, [])
+
+  const toggleFavorite = useCallback((id: string) => {
+    setEntries((prev) => {
+      const now = Date.now()
+      const next = prev.map((entry) => entry.id === id ? { ...entry, favorite: !entry.favorite, updatedAt: now } : entry)
+      saveAddressBook(next)
+      return next
+    })
   }, [])
 
   const remove = useCallback((id: string) => {
@@ -79,5 +140,5 @@ export function useAddressBook() {
     })
   }, [])
 
-  return { entries, addOrUpdate, remove }
+  return { entries, addOrUpdate, addRecentRecipient, toggleFavorite, remove }
 }
