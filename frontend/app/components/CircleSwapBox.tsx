@@ -267,6 +267,13 @@ interface VerificationResult {
   transferOutAmount: string | null
 }
 
+interface ReceiptModalState {
+  txHash: string
+  token: string
+  amount: string
+  timestamp: number
+}
+
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 function isValidAmount(value: string): boolean {
@@ -587,6 +594,53 @@ function QuotePreview({
   )
 }
 
+function ReceiptModal({ receipt, onClose }: { receipt: ReceiptModalState; onClose: () => void }) {
+  const [copied, setCopied] = useState(false)
+  const explorerUrl = `${ARC_TESTNET_EXPLORER}/tx/${receipt.txHash}`
+
+  function copyHash() {
+    navigator.clipboard?.writeText(receipt.txHash).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1200)
+    }).catch(() => {})
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="relative w-full max-w-md rounded-3xl border border-white/[0.10] bg-[#111318] shadow-2xl shadow-black/80">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-3xl" style={{ background: 'linear-gradient(90deg, transparent, rgba(16,185,129,0.6) 40%, rgba(59,130,246,0.6) 60%, transparent)' }} aria-hidden="true" />
+        <div className="p-5 sm:p-6">
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/75">Transaction confirmed</p>
+              <h2 id="receipt-modal-title" className="mt-1 text-base font-semibold text-white">Receipt</h2>
+            </div>
+            <button type="button" onClick={onClose} className="rounded-full border border-white/[0.08] px-2.5 py-1 text-xs font-semibold text-white/45 hover:text-white/75">Close</button>
+          </div>
+          <div className="mb-5 space-y-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4">
+            <ModalRow label="Token" value={receipt.token} />
+            <ModalRow label="Amount" value={receipt.amount} highlight />
+            <ModalRow label="Timestamp" value={new Date(receipt.timestamp).toLocaleString()} />
+            <div className="border-t border-white/[0.06] pt-3">
+              <p className="mb-1 text-xs text-white/40">Transaction hash</p>
+              <p className="break-all font-mono text-xs text-white/70">{receipt.txHash}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button" onClick={copyHash} className="rounded-2xl border border-white/[0.08] px-4 py-3 text-sm font-semibold text-white/55 hover:text-white/80">
+              {copied ? 'Copied' : 'Copy transaction hash'}
+            </button>
+            <a href={explorerUrl} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:from-blue-400 hover:to-indigo-500">
+              View on Arc Explorer
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SlippageControl({
   mode,
   customValue,
@@ -719,6 +773,7 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
   const [quoteError, setQuoteError] = useState<string | null>(null)
   const [quoteData, setQuoteData] = useState<ProxyResponse | null>(null)
   const [showModal, setShowModal] = useState(false)
+  const [receiptModal, setReceiptModal] = useState<ReceiptModalState | null>(null)
   const [verification, setVerification] = useState<VerificationResult | null>(null)
   const [ignoredTransferReasons, setIgnoredTransferReasons] = useState<string[]>([])
 
@@ -1397,6 +1452,12 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
 
       // Step 6: Record in history only if verification passed
       if (passed) {
+        setReceiptModal({
+          txHash: finalTxHash,
+          token: `${tokenIn} -> ${tokenOut}`,
+          amount: `${amountIn} ${tokenIn}`,
+          timestamp: Date.now(),
+        })
         addEntry({
           timestamp: Date.now(),
           chainId: ARC_TESTNET_CHAIN_ID,
@@ -1476,6 +1537,7 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
       {showModal && address && (
         <ReviewModal tokenIn={tokenIn} tokenOut={tokenOut} amountIn={amountIn} address={address} onConfirm={handleConfirmedSwap} onCancel={handleModalCancel} />
       )}
+      {receiptModal && <ReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />}
 
       <div className="flex w-full flex-col items-center">
         <div className="relative w-full overflow-hidden rounded-3xl border border-white/[0.09] bg-[#10131b]/88 shadow-[0_28px_100px_rgba(0,0,0,0.50),0_0_0_1px_rgba(147,197,253,0.035),inset_0_1px_0_rgba(255,255,255,0.035)] backdrop-blur-xl">

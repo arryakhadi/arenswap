@@ -153,7 +153,7 @@ function SkeletonLine({ className = '' }: { className?: string }) {
   return <span className={`block animate-pulse rounded-full bg-white/[0.08] ${className}`} />
 }
 
-function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+function CopyButton({ value, label = 'Copy', className = '' }: { value: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
@@ -164,10 +164,48 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
           window.setTimeout(() => setCopied(false), 1200)
         }).catch(() => {})
       }}
-      className="rounded-lg border border-white/[0.08] px-2 py-1 text-[11px] font-semibold text-white/35 hover:text-white/70"
+      className={className || 'rounded-lg border border-white/[0.08] px-2 py-1 text-[11px] font-semibold text-white/35 hover:text-white/70'}
     >
       {copied ? 'Copied' : label}
     </button>
+  )
+}
+
+interface TransactionReceiptState {
+  txHash: string
+  token: string
+  amount: string
+  timestamp: number
+}
+
+function TransactionReceiptModal({ receipt, onClose }: { receipt: TransactionReceiptState; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="transaction-receipt-title">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-md rounded-3xl border border-white/[0.10] bg-[#111318] p-5 shadow-2xl shadow-black/80 sm:p-6">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px rounded-t-3xl" style={{ background: 'linear-gradient(90deg, transparent, rgba(16,185,129,0.6) 40%, rgba(59,130,246,0.6) 60%, transparent)' }} aria-hidden="true" />
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300/75">Transaction confirmed</p>
+            <h2 id="transaction-receipt-title" className="mt-1 text-base font-semibold text-white">Receipt</h2>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full border border-white/[0.08] px-2.5 py-1 text-xs font-semibold text-white/45 hover:text-white/75">Close</button>
+        </div>
+        <div className="mb-5 space-y-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-4">
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="text-white/35">Token</span><span className="font-semibold text-white/75">{receipt.token}</span></div>
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="text-white/35">Amount</span><span className="font-semibold text-white">{receipt.amount}</span></div>
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="text-white/35">Timestamp</span><span className="text-right font-semibold text-white/75">{formatTimestamp(receipt.timestamp)}</span></div>
+          <div className="border-t border-white/[0.06] pt-3">
+            <p className="mb-1 text-xs text-white/35">Transaction hash</p>
+            <p className="break-all font-mono text-xs text-white/70">{receipt.txHash}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <CopyButton value={receipt.txHash} label="Copy transaction hash" className="rounded-2xl border border-white/[0.08] px-4 py-3 text-sm font-semibold text-white/55 hover:text-white/80" />
+          <a href={explorerTxUrl(receipt.txHash)} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:from-blue-400 hover:to-indigo-500">View on Arc Explorer</a>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -466,6 +504,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
   const [status, setStatus] = useState<TxStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [txHash, setTxHash] = useState<string | null>(null)
+  const [receiptModal, setReceiptModal] = useState<TransactionReceiptState | null>(null)
   const lockRef = useRef(false)
 
   useEffect(() => {
@@ -535,6 +574,14 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
       const nextStatus = verified ? 'success' : 'verification_failed'
       setStatus(nextStatus)
       setMessage(verified ? 'Send verified from transfer events.' : 'Transaction confirmed, but expected transfer was not detected.')
+      if (verified) {
+        setReceiptModal({
+          txHash: hash,
+          token,
+          amount: `${amount} ${token}`,
+          timestamp: nowMs(),
+        })
+      }
       addTransaction({
         type: 'send',
         timestamp: nowMs(),
@@ -573,6 +620,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
     <UtilityCard title="Send Token">
       {!isConnected ? <WalletGate /> : chainId !== ARC_TESTNET_CHAIN_ID ? <ChainGate /> : (
         <div className="space-y-4">
+          {receiptModal && <TransactionReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />}
           {status === 'review' && (
             <ReviewDialog
               title="Review Send"
@@ -688,6 +736,7 @@ function BatchMode() {
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState<Array<{ recipient: string; status: string; txHash?: string }>>([])
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [receiptModal, setReceiptModal] = useState<TransactionReceiptState | null>(null)
   const lockRef = useRef(false)
   const rowValidation = useMemo(() => rows.map((row, index) => getMultiSendRowValidation(row, token, index)), [rows, token])
   const parsedRows = rowValidation.map((row) => ({ recipient: row.recipient, amount: row.amount, parsed: row.parsed }))
@@ -746,7 +795,9 @@ function BatchMode() {
     setReview(false)
     setResults([])
     setSuccessMessage(null)
+    setReceiptModal(null)
     let confirmedCount = 0
+    let latestReceipt: TransactionReceiptState | null = null
     for (const row of parsedRows) {
       if (!row.parsed) continue
       try {
@@ -760,6 +811,14 @@ function BatchMode() {
         const verified = receipt.status === 'success' && decodeExpectedTransfer(receipt.logs, token, address, row.recipient, row.parsed)
         const status = verified ? 'confirmed' : 'verification failed'
         if (verified) confirmedCount += 1
+        if (verified) {
+          latestReceipt = {
+            txHash: hash,
+            token,
+            amount: `${row.amount} ${token}`,
+            timestamp: nowMs(),
+          }
+        }
         setResults((prev) => [...prev, { recipient: row.recipient, status, txHash: hash }])
         addTransaction({
           type: 'batch_send',
@@ -796,6 +855,7 @@ function BatchMode() {
     await refresh()
     setRunning(false)
     if (confirmedCount > 0) setSuccessMessage(`${confirmedCount} recipient${confirmedCount === 1 ? '' : 's'} confirmed on Arc Testnet.`)
+    if (latestReceipt) setReceiptModal(latestReceipt)
     lockRef.current = false
   }
 
@@ -803,6 +863,7 @@ function BatchMode() {
     <UtilityCard title="Multi-send">
       {!isConnected ? <WalletGate /> : chainId !== ARC_TESTNET_CHAIN_ID ? <ChainGate /> : (
         <div className="space-y-4">
+          {receiptModal && <TransactionReceiptModal receipt={receiptModal} onClose={() => setReceiptModal(null)} />}
           {review && <ReviewDialog title="Review Multi-send" rows={[{ label: 'Token', value: token }, { label: 'Valid recipients', value: String(validRecipientCount) }, { label: 'Total', value: `${formatTokenAmount(total, token)} ${token}` }]} warning="Multi-send sends one wallet transaction per recipient. This is not an atomic batch." onCancel={() => setReview(false)} onConfirm={runBatch} />}
           <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-300/80">Multi-send sends one wallet transaction per recipient. This is not an atomic batch.</p>
           <TokenSelect value={token} onChange={setToken} disabled={running} />
