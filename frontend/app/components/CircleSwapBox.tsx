@@ -43,6 +43,7 @@ export interface SwapSummaryState {
   tokenOut: SupportedToken
   amountIn: string
   rate: string | null
+  estimatedOut: string | null
   minReceived: string | null
   slippagePercent: number
   networkFee: string
@@ -560,32 +561,28 @@ function QuotePreview({
           <span className="rounded-full border border-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-white/50">{ARC_TESTNET_NAME}</span>
         )}
       </div>
-      {!hasAmount ? (
-        <p className="text-xs leading-relaxed text-white/50">Enter amount to preview quote</p>
-      ) : (
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
-            <p className="text-white/38">Rate</p>
-            <p className="mt-1 truncate font-semibold text-white/75">{rate ? `1 ${tokenIn} = ${rate} ${tokenOut}` : quoteFallback}</p>
-          </div>
-          <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
-            <p className="text-white/38">Min received</p>
-            <p className="mt-1 truncate font-semibold text-white/75">{minReceived ? `${minReceived} ${tokenOut}` : quoteFallback}</p>
-          </div>
-          <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
-            <p className="text-white/38">Slippage</p>
-            <p className="mt-1 font-semibold text-white/75">{slippagePercent.toLocaleString(undefined, { maximumFractionDigits: 2 })}%</p>
-          </div>
-          <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
-            <p className="text-white/38">Network fee</p>
-            <p className="mt-1 font-semibold text-white/75">Wallet estimate</p>
-          </div>
-          <div className="col-span-2 rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
-            <p className="text-white/38">Gas</p>
-            <p className="mt-1 font-semibold text-white/75">USDC on Arc Testnet</p>
-          </div>
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
+          <p className="text-white/38">Exchange Rate</p>
+          <p className="mt-1 truncate font-semibold text-white/75">{hasAmount && rate ? `1 ${tokenIn} = ${rate} ${tokenOut}` : hasAmount ? quoteFallback : 'Enter amount'}</p>
         </div>
-      )}
+        <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
+          <p className="text-white/38">Estimated Output</p>
+          <p className="mt-1 truncate font-semibold text-white/75">{hasAmount && estimatedOut ? `${estimatedOut} ${tokenOut}` : hasAmount ? quoteFallback : 'Pending quote'}</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
+          <p className="text-white/38">Slippage</p>
+          <p className="mt-1 font-semibold text-white/75">{slippagePercent.toLocaleString(undefined, { maximumFractionDigits: 2 })}%</p>
+        </div>
+        <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
+          <p className="text-white/38">Network</p>
+          <p className="mt-1 font-semibold text-white/75">Arc Testnet</p>
+        </div>
+        <div className="col-span-2 rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
+          <p className="text-white/38">Minimum Received</p>
+          <p className="mt-1 font-semibold text-white/75">{hasAmount && minReceived ? `${minReceived} ${tokenOut}` : hasAmount ? quoteFallback : 'Pending quote'}</p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -1052,8 +1049,6 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
     const timer = window.setTimeout(() => {
       setQuoteStatus('loading')
       setQuoteError(null)
-      setQuoteData(null)
-      setEstimatedOut(null)
       setPairUnavailable(false)
 
       fetchSwapQuote(controller.signal)
@@ -1103,6 +1098,7 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
       tokenOut,
       amountIn,
       rate: summaryRate,
+      estimatedOut,
       minReceived: summaryMinReceived,
       slippagePercent,
       networkFee: 'Wallet estimate',
