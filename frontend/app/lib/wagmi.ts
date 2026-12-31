@@ -6,20 +6,20 @@ import { defineChain } from 'viem'
 import { hasWalletConnectProjectId, walletConnectProjectId } from '@/app/lib/walletEnv'
 
 export const arcTestnet = defineChain({
-  id: 5042002,
-  name: 'Arc Testnet',
+  id: 19480,
+  name: 'QMS Testnet',
   nativeCurrency: {
-    name: 'USDC',
-    symbol: 'USDC',
+    name: 'QMS',
+    symbol: 'QMS',
     decimals: 18,
   },
   rpcUrls: {
-    default: { http: ['https://rpc.testnet.arc.network'] },
+    default: { http: ['https://rpc.testnet.qms.finance'] },
   },
   blockExplorers: {
     default: {
-      name: 'ArcScan',
-      url: 'https://testnet.arcscan.app',
+      name: 'QMSscan',
+      url: 'https://testnet.qmsscan.io',
     },
   },
   testnet: true,
@@ -36,7 +36,7 @@ export const wagmiConfig = globalForWagmi.__arenswapWagmiConfig ?? getDefaultCon
   projectId: hasWalletConnectProjectId ? walletConnectProjectId : 'missing-walletconnect-project-id',
   chains: [arcTestnet],
   transports: {
-    [arcTestnet.id]: http('https://rpc.testnet.arc.network'),
+    [arcTestnet.id]: http('https://rpc.testnet.qms.finance'),
   },
   ssr: true,
 })

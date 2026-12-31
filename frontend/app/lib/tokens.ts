@@ -2,9 +2,9 @@
 
 import { decodeEventLog, formatUnits, parseUnits, zeroAddress } from 'viem'
 
-export const ARC_TESTNET_CHAIN_ID = 5042002
-export const ARC_TESTNET_NAME = 'Arc Testnet'
-export const ARC_TESTNET_EXPLORER = 'https://testnet.arcscan.app'
+export const ARC_TESTNET_CHAIN_ID = 19480
+export const ARC_TESTNET_NAME = 'QMS Testnet'
+export const ARC_TESTNET_EXPLORER = 'https://testnet.qmsscan.io'
 export const CIRCLE_SWAP_ADAPTER = '0xBBD70b01a1CAbc96d5b7b129Ae1AAabdf50dd40b' as const
 
 export const SUPPORTED_TOKENS = ['USDC', 'EURC', 'cirBTC'] as const
@@ -21,13 +21,13 @@ export const TOKENS: Record<SupportedToken, TokenMetadata> = {
   USDC: {
     symbol: 'USDC',
     decimals: 6,
-    address: '0x3600000000000000000000000000000000000000',
+    address: '0xb0e1dc5754D17B3afA3e264D4Ad092d99d5DF103',
     isNative: false,
   },
   EURC: {
     symbol: 'EURC',
     decimals: 6,
-    address: '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a',
+    address: '0x444681f554c086557c8E18adDB273dD948e59d8a',
     isNative: false,
   },
   cirBTC: {

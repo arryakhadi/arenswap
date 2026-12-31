@@ -1,7 +1,7 @@
-// Contract addresses — Arc Testnet
-export const ARENSWAP_ADDRESS: `0x${string}` = '0x936B1516B784C3E2CC064e645BEBB614781D13Bd'
-export const USDC_ADDRESS:     `0x${string}` = '0x3600000000000000000000000000000000000000'
-export const EURC_ADDRESS:     `0x${string}` = '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a'
+// Contract addresses — QMS Testnet
+export const ARENSWAP_ADDRESS: `0x${string}` = '0x93e0d95601fBF7954Ed8f76E411C65443a759FdD'
+export const USDC_ADDRESS:     `0x${string}` = '0xb0e1dc5754D17B3afA3e264D4Ad092d99d5DF103'
+export const EURC_ADDRESS:     `0x${string}` = '0x444681f554c086557c8E18adDB273dD948e59d8a'
 
 // ArenSwap ABI — minimal fragments needed by the frontend
 export const ARENSWAP_ABI = [

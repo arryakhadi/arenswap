@@ -31,10 +31,10 @@ import { NextRequest, NextResponse } from 'next/server'
 const CIRCLE_API_BASE = 'https://api.circle.com'
 const CIRCLE_SWAP_URL = `${CIRCLE_API_BASE}/v1/stablecoinKits/swap`
 
-// Arc Testnet token addresses (canonical, from Circle SDK token registry)
+// QMS Testnet token addresses (canonical, from Circle SDK token registry)
 const TOKEN_ADDRESSES: Record<string, string> = {
-  USDC:   '0x3600000000000000000000000000000000000000',
-  EURC:   '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a',
+  USDC:   '0xb0e1dc5754D17B3afA3e264D4Ad092d99d5DF103',
+  EURC:   '0x444681f554c086557c8E18adDB273dD948e59d8a',
   // cirBTC address from Circle SDK (CIRBTC.locators[Blockchain.Arc_Testnet])
   cirBTC: '0xf0C4a4CE82A5746AbAAd9425360Ab04fbBA432BF',
 }
@@ -194,13 +194,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   ])
   if (!tokenInAddress || ZERO_ADDRESSES.has(tokenInAddress)) {
     return NextResponse.json(
-      { error: `${tokenIn} is not enabled yet because the app does not have an official Arc Testnet token address.` },
+      { error: `${tokenIn} is not enabled yet because the app does not have an official QMS Testnet token address.` },
       { status: 400 },
     )
   }
   if (!tokenOutAddress || ZERO_ADDRESSES.has(tokenOutAddress)) {
     return NextResponse.json(
-      { error: `${tokenOut} is not enabled yet because the app does not have an official Arc Testnet token address.` },
+      { error: `${tokenOut} is not enabled yet because the app does not have an official QMS Testnet token address.` },
       { status: 400 },
     )
   }

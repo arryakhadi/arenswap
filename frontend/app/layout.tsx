@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'Arenswap',
-  description: 'Arc Testnet transaction utility for USDC, EURC, and cirBTC.',
+  description: 'QMS Testnet transaction utility for USDC, EURC, and cirBTC.',
 }
 
 export default function RootLayout({

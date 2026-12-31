@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CircleSwapBox — same-chain token swap on Arc Testnet via Circle Swap Kit.
+ * CircleSwapBox — same-chain token swap on QMS Testnet via Circle Swap Kit.
  *
  * Swap verification flow:
  *   1. Snapshot raw bigint balances for tokenIn and tokenOut BEFORE swap.
@@ -30,9 +30,9 @@ import { hasWalletConnectProjectId } from '@/app/lib/walletEnv'
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
-const ARC_TESTNET_CHAIN_ID = 5042002
-const ARC_TESTNET_EXPLORER = 'https://testnet.arcscan.app'
-const ARC_TESTNET_NAME = 'Arc Testnet'
+const ARC_TESTNET_CHAIN_ID = 19480
+const ARC_TESTNET_EXPLORER = 'https://testnet.qmsscan.io'
+const ARC_TESTNET_NAME = 'QMS Testnet'
 const NATIVE_TOKEN_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE'
 
 const SUPPORTED_TOKENS = ['USDC', 'EURC', 'cirBTC'] as const
@@ -51,7 +51,7 @@ export interface SwapSummaryState {
   status: string
   balanceIn: string | null
   gasMode: GasMode
-  gasToken: 'USDC on Arc Testnet'
+  gasToken: 'QMS on QMS Testnet'
 }
 
 const TOKEN_DECIMALS: Record<SupportedToken, number> = {
@@ -66,17 +66,17 @@ type SlippageMode = (typeof SLIPPAGE_PRESETS)[number] | 'custom'
 const LOW_SLIPPAGE_MESSAGE = 'Slippage too low. Try 1% or higher.'
 type GasMode = 'User pays gas'
 
-// Canonical ERC-20 addresses on Arc Testnet (from Circle SDK token registry)
+// Canonical ERC-20 addresses on QMS Testnet (from Circle SDK token registry)
 const TOKEN_ADDRESSES: Record<SupportedToken, `0x${string}`> = {
-  USDC:   '0x3600000000000000000000000000000000000000',
-  EURC:   '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a',
+  USDC:   '0xb0e1dc5754D17B3afA3e264D4Ad092d99d5DF103',
+  EURC:   '0x444681f554c086557c8E18adDB273dD948e59d8a',
   cirBTC: '0xf0C4a4CE82A5746AbAAd9425360Ab04fbBA432BF',
 }
 
 // Leave 0.5 USDC as gas buffer when using Max (Arc uses USDC as native gas)
 const GAS_BUFFER_USDC = 0.5
 
-// ─── Arc Testnet adapter contract ─────────────────────────────────────────────
+// ─── QMS Testnet adapter contract ─────────────────────────────────────────────
 // The Circle Swap Kit routes swaps through an Adapter Contract that:
 //   1. Receives the swap calldata and Circle's server signature
 //   2. Handles token approvals / permit inputs
@@ -503,7 +503,7 @@ function ReviewModal({ tokenIn, tokenOut, amountIn, address, onConfirm, onCancel
           </div>
           <div className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3">
             <p className="text-xs text-amber-300/80 leading-relaxed">
-              <span className="font-semibold text-amber-300">Arc Testnet only.</span>{' '}
+              <span className="font-semibold text-amber-300">QMS Testnet only.</span>{' '}
               Your wallet may ask for two confirmations: first an approval, then the swap.
             </p>
           </div>
@@ -583,7 +583,7 @@ function QuotePreview({
         </div>
         <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
           <p className="text-white/38">Network</p>
-          <p className="mt-1 font-semibold text-white/75">Arc Testnet</p>
+          <p className="mt-1 font-semibold text-white/75">QMS Testnet</p>
         </div>
         <div className="col-span-2 rounded-xl border border-white/[0.06] bg-black/10 px-3 py-2">
           <p className="text-white/38">Minimum Received</p>
@@ -1054,7 +1054,7 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
 
   function getValidationError(): string | null {
     if (!isConnected) return 'Wallet not connected.'
-    if (chainId !== ARC_TESTNET_CHAIN_ID) return 'Please switch to Arc Testnet.'
+    if (chainId !== ARC_TESTNET_CHAIN_ID) return 'Please switch to QMS Testnet.'
     if (!walletClient) return 'Wallet connection is not ready. Reconnect your wallet and try again.'
     if (tokenIn === tokenOut) return 'Select different tokens.'
     if (!isValidAmount(amountIn)) return 'Enter a valid amount greater than zero.'
@@ -1159,7 +1159,7 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
       networkFee: 'Wallet estimate',
       route: 'Circle Swap Kit',
       gasMode,
-      gasToken: 'USDC on Arc Testnet',
+      gasToken: 'QMS on QMS Testnet',
       status: !isValidAmount(amountIn)
         ? 'Enter amount'
         : quoteStatus === 'loading'
@@ -1546,12 +1546,12 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
           <div className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-white">Swap</h2>
-              <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400">Arc Testnet</span>
+              <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400">QMS Testnet</span>
             </div>
 
             {!isConnected && (
               <div className="mb-4 flex flex-col items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-                <p className="text-center text-sm text-white/55">Connect your wallet to start using Arenswap on Arc Testnet.</p>
+                <p className="text-center text-sm text-white/55">Connect your wallet to start using Arenswap on QMS Testnet.</p>
                 <ConnectButton label="Connect Wallet" />
                 <p className="max-w-sm text-center text-xs leading-relaxed text-white/32">
                   On mobile, open Arenswap inside your wallet browser or use MetaMask, Rainbow, Coinbase Wallet, or WalletConnect.
@@ -1566,10 +1566,10 @@ export default function CircleSwapBox({ onSummaryChange }: { onSummaryChange?: (
 
             {isConnected && chainId !== ARC_TESTNET_CHAIN_ID && (
               <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                <p className="mb-2 text-xs text-amber-400">Please switch to Arc Testnet to continue.</p>
+                <p className="mb-2 text-xs text-amber-400">Please switch to QMS Testnet to continue.</p>
                 <button type="button" onClick={() => switchChain({ chainId: ARC_TESTNET_CHAIN_ID })} disabled={isSwitching} className="flex items-center gap-2 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-50">
                   {isSwitching && <Spinner />}
-                  Switch to Arc Testnet
+                  Switch to QMS Testnet
                 </button>
               </div>
             )}

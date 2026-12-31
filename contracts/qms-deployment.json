@@ -1,0 +1,26 @@
+{
+  "chainId": 19480,
+  "deployer": "0x1a2dF24288757Fbf2E54B0c2469e5c4f02Da80c1",
+  "usdc": "0xb0e1dc5754D17B3afA3e264D4Ad092d99d5DF103",
+  "eurc": "0x444681f554c086557c8E18adDB273dD948e59d8a",
+  "arenSwap": "0x93e0d95601fBF7954Ed8f76E411C65443a759FdD",
+  "swapRate": 920000,
+  "liquidityEachSide": 100000,
+  "tx": {
+    "deployUsdc": "d5c68e1cae8d5f7177b138b41db0609d44249a2e4fc4cfb08cb491545fac7860",
+    "deployEurc": "e2f989c51464876e645552fd7f08968121bb427dafaa838203591aa68474119e",
+    "deployArenSwap": "9865886d71ce4652ee6087d78a06f11b33c3cb1369345b3736d1c30f7b6b2477",
+    "setSwapRate": "b73dd187a6973370d777243df39796583af8bdad7e090a637be2265b87f83536",
+    "depositUsdc": "3759f9d2a4e45a4c28e894295a5c1948edc7b9f1b60d05c4d95293007e8d377e",
+    "depositEurc": "ce6581f606f6748cebcb5f19b4181e896e0c1f858d2079623beed7cdcfe4639a",
+    "testSwap": "80d2ea0bdfa3f9c6a4e478cd1515957209945cae0eb7b979829a770f9fcfc239"
+  },
+  "testSwap": {
+    "usdcIn": 10,
+    "eurcOut": 9.2
+  },
+  "reserves": {
+    "usdc": 100010.0,
+    "eurc": 99990.8
+  }
+}

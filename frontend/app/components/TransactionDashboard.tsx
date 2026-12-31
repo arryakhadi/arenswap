@@ -41,13 +41,13 @@ interface SendSummaryState {
   amount: string
   gasMode: GasMode
   estimatedFee: string
-  gasToken: 'USDC on Arc Testnet'
+  gasToken: 'QMS on QMS Testnet'
   status: string
 }
 
 interface BridgeSummaryState {
   fromNetwork: BridgeSourceNetwork
-  toNetwork: 'Arc Testnet'
+  toNetwork: 'QMS Testnet'
   asset: 'USDC'
   amount: string
   destination: string
@@ -65,7 +65,7 @@ interface ApprovalSafetyState {
 
 interface PortfolioSummaryState {
   walletAddress: string | null
-  network: 'Arc Testnet'
+  network: 'QMS Testnet'
   arcBalancesAvailable: boolean
   balances: Record<SupportedToken, bigint | null>
   loading: boolean
@@ -303,7 +303,7 @@ function UtilityCard({ title, children, right }: { title: string; children: Reac
       <div className="p-5">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-white">{title}</h2>
-          {right ?? <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400">Arc Testnet</span>}
+          {right ?? <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400">QMS Testnet</span>}
         </div>
         {children}
       </div>
@@ -314,7 +314,7 @@ function UtilityCard({ title, children, right }: { title: string; children: Reac
 function WalletGate() {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-      <p className="text-center text-sm text-white/55">Connect your wallet to start using Arenswap on Arc Testnet.</p>
+      <p className="text-center text-sm text-white/55">Connect your wallet to start using Arenswap on QMS Testnet.</p>
       <ConnectButton label="Connect Wallet" />
       <p className="max-w-sm text-center text-xs leading-relaxed text-white/32">
         On mobile, open Arenswap inside your wallet browser or use MetaMask, Rainbow, Coinbase Wallet, or WalletConnect.
@@ -332,9 +332,9 @@ function ChainGate() {
   const { switchChain, isPending } = useSwitchChain()
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-      <p className="mb-2 text-xs text-amber-400">Please switch to Arc Testnet to continue.</p>
+      <p className="mb-2 text-xs text-amber-400">Please switch to QMS Testnet to continue.</p>
       <button type="button" onClick={() => switchChain({ chainId: ARC_TESTNET_CHAIN_ID })} disabled={isPending} className="rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/30 disabled:opacity-50">
-        {isPending ? 'Switching...' : 'Switch to Arc Testnet'}
+        {isPending ? 'Switching...' : 'Switch to QMS Testnet'}
       </button>
     </div>
   )
@@ -405,7 +405,7 @@ function BridgeMode({ onSummaryChange }: { onSummaryChange?: (summary: BridgeSum
   useEffect(() => {
     onSummaryChange?.({
       fromNetwork,
-      toNetwork: 'Arc Testnet',
+      toNetwork: 'QMS Testnet',
       asset: 'USDC',
       amount,
       destination,
@@ -479,7 +479,7 @@ function BridgeMode({ onSummaryChange }: { onSummaryChange?: (summary: BridgeSum
           <div className="space-y-1">
             <FieldLabel>To network</FieldLabel>
             <div className="rounded-xl border border-blue-400/18 bg-blue-500/[0.08] px-3 py-2.5 text-sm font-semibold text-blue-100">
-              Arc Testnet
+              QMS Testnet
             </div>
           </div>
         </div>
@@ -605,7 +605,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
       amount,
       gasMode,
       estimatedFee: '—',
-      gasToken: 'USDC on Arc Testnet',
+      gasToken: 'QMS on QMS Testnet',
       status: status === 'idle' ? 'Ready to review' : status.replace('_', ' '),
     })
   }, [amount, gasMode, onSummaryChange, recipient, status, token])
@@ -613,7 +613,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
   const parsedAmount = parseTokenAmount(amount, token)
   const validation = useMemo(() => {
     if (!isConnected) return 'Wallet not connected.'
-    if (chainId !== ARC_TESTNET_CHAIN_ID) return 'Please switch to Arc Testnet.'
+    if (chainId !== ARC_TESTNET_CHAIN_ID) return 'Please switch to QMS Testnet.'
     if (!walletClient || !publicClient) return 'Wallet connection is not ready. Reconnect your wallet and try again.'
     if (!isAddress(recipient)) return 'Enter a valid recipient address.'
     if (recipient.toLowerCase() === zeroAddress.toLowerCase()) return 'Recipient cannot be the zero address.'
@@ -977,7 +977,7 @@ function BatchMode() {
     }
     await refresh()
     setRunning(false)
-    if (confirmedCount > 0) setSuccessMessage(`${confirmedCount} recipient${confirmedCount === 1 ? '' : 's'} confirmed on Arc Testnet.`)
+    if (confirmedCount > 0) setSuccessMessage(`${confirmedCount} recipient${confirmedCount === 1 ? '' : 's'} confirmed on QMS Testnet.`)
     if (latestReceipt) setReceiptModal(latestReceipt)
     lockRef.current = false
   }
@@ -1029,7 +1029,7 @@ function UnifiedBalancePanel({ summary }: { summary: PortfolioSummaryState | nul
   return (
     <div className="space-y-1">
       <MiniRow label="Wallet" value={summary?.walletAddress ? truncateHash(summary.walletAddress) : '—'} />
-      <MiniRow label="Network" value="Arc Testnet" />
+      <MiniRow label="Network" value="QMS Testnet" />
       <MiniRow label="Last refreshed" value={formatTimestamp(summary?.lastRefreshed)} />
       <MiniRow label="Arc balances" value={summary?.arcBalancesAvailable ? 'Available' : '—'} />
       <p className="border-b border-white/[0.06] py-2 text-xs text-white/35">Cross-chain balances planned</p>
@@ -1055,7 +1055,7 @@ function PortfolioMode({ setMode, setPresetToken, onSummaryChange }: { setMode: 
   useEffect(() => {
     onSummaryChange?.({
       walletAddress: address ?? null,
-      network: 'Arc Testnet',
+      network: 'QMS Testnet',
       arcBalancesAvailable: loadedBalanceCount > 0,
       balances,
       loading,
@@ -1078,7 +1078,7 @@ function PortfolioMode({ setMode, setPresetToken, onSummaryChange }: { setMode: 
         <div className="space-y-4">
           <div className="flex flex-col gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-semibold text-white/55">Arc Testnet balances</p>
+              <p className="text-xs font-semibold text-white/55">QMS Testnet balances</p>
               <p className="mt-1 text-xs text-white/32">Last refreshed: {formatTimestamp(lastRefreshed)}</p>
             </div>
             <button
@@ -1105,7 +1105,7 @@ function PortfolioMode({ setMode, setPresetToken, onSummaryChange }: { setMode: 
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <span className="text-sm font-semibold text-white">{token}</span>
-                  <p className="mt-0.5 text-xs text-white/35">Arc Testnet balance</p>
+                  <p className="mt-0.5 text-xs text-white/35">QMS Testnet balance</p>
                 </div>
                 <span className="text-right text-sm font-semibold text-white/65">
                   {loading && !hasLoaded ? <SkeletonLine className="h-4 w-20" /> : balances[token] !== null ? formatTokenAmount(balances[token]!, token) : 'Unavailable'}
@@ -1122,7 +1122,7 @@ function PortfolioMode({ setMode, setPresetToken, onSummaryChange }: { setMode: 
             <SidePanel title="Unified Balance">
               <UnifiedBalancePanel summary={{
                 walletAddress: address ?? null,
-                network: 'Arc Testnet',
+                network: 'QMS Testnet',
                 arcBalancesAvailable: loadedBalanceCount > 0,
                 balances,
                 loading,
@@ -1375,7 +1375,7 @@ function TransactionDetailPanel({ entry }: { entry: SwapHistoryEntry | null }) {
       <MiniRow label="Amount sent" value={sentAmount ? `${sentAmount} ${sentToken ?? ''}`.trim() : '—'} />
       <MiniRow label="Amount received" value={receivedAmount ? `${receivedAmount} ${receivedToken ?? ''}`.trim() : '—'} />
       <MiniRow label="Slippage" value={getHistorySlippage(entry) ?? '—'} />
-      <MiniRow label="Network" value="Arc Testnet" />
+      <MiniRow label="Network" value="QMS Testnet" />
       <MiniRow label="Timestamp" value={displayTimestamp} />
       {txHash && (
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -1538,7 +1538,7 @@ function DashboardSideRail({
         <SidePanel title="Bridge Summary">
           <div className="space-y-1">
             <MiniRow label="From network" value={bridgeSummary?.fromNetwork ?? 'Select network'} />
-            <MiniRow label="To network" value="Arc Testnet" />
+            <MiniRow label="To network" value="QMS Testnet" />
             <MiniRow label="Asset" value="USDC" />
             <MiniRow label="Amount" value={bridgeSummary?.amount ? `${bridgeSummary.amount} USDC` : 'Enter amount'} />
             <MiniRow label="Destination" value={bridgeSummary?.destination ? truncateHash(bridgeSummary.destination) : 'Set wallet'} />
@@ -1554,9 +1554,9 @@ function DashboardSideRail({
             <MiniRow label="Exchange Rate" value={swapSummary?.rate ? `1 ${swapSummary.tokenIn} = ${swapSummary.rate} ${swapSummary.tokenOut}` : swapSummary?.status === 'Fetching quote' ? 'Loading...' : 'Enter amount'} />
             <MiniRow label="Estimated Output" value={swapSummary?.estimatedOut ? `${swapSummary.estimatedOut} ${swapSummary.tokenOut}` : swapSummary?.status === 'Fetching quote' ? 'Loading...' : 'Pending quote'} />
             <MiniRow label="Slippage" value={`${(swapSummary?.slippagePercent ?? 0.5).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`} />
-            <MiniRow label="Network" value="Arc Testnet" />
+            <MiniRow label="Network" value="QMS Testnet" />
             <MiniRow label="Fee" value={swapSummary?.networkFee ?? 'Wallet estimate'} />
-            <MiniRow label="Gas" value={swapSummary?.gasToken ?? 'USDC on Arc Testnet'} />
+            <MiniRow label="Gas" value={swapSummary?.gasToken ?? 'QMS on QMS Testnet'} />
             <MiniRow label="Route" value={swapSummary?.route ?? 'Circle Swap Kit'} />
             <MiniRow label="Status" value={swapSummary?.status === 'Fetching quote' ? <span className="inline-flex items-center gap-1.5"><Spinner /> Loading quote</span> : swapSummary?.status ?? 'Enter amount'} />
           </div>
@@ -1570,7 +1570,7 @@ function DashboardSideRail({
             <MiniRow label="Token" value={sendSummary?.token ?? 'Selected in form'} />
             <MiniRow label="Amount" value={sendSummary?.amount ? `${sendSummary.amount} ${sendSummary.token}` : 'Entered in form'} />
             <MiniRow label="Balance after" value="Calculated after review" />
-            <MiniRow label="Gas" value={sendSummary?.gasToken ?? 'USDC on Arc Testnet'} />
+            <MiniRow label="Gas" value={sendSummary?.gasToken ?? 'QMS on QMS Testnet'} />
             <MiniRow label="Status" value={isConnected ? sendSummary?.status ?? 'Ready to review' : 'Connect wallet'} />
           </div>
         </SidePanel>
