@@ -68,10 +68,25 @@ swapping.
 
 - Work is on the local `qms-testnet` branch. Nothing was pushed to GitHub or
   deployed to Vercel.
-- The swap box UI still routes quotes through the Circle Swap Kit API route,
-  which targets Arc; the on-chain ArenSwap contract above is the verified QMS
-  swap path and the frontend network, token, and contract config now point at
-  QMS Testnet. Wiring the swap box directly to the ArenSwap contract is the
-  next step.
+- The swap box UI (`frontend/app/components/QmsSwapBox.tsx`) talks directly
+  to the ArenSwap contract on QMS Testnet: quote from the on-chain
+  `swapRate`, exact-amount approval, `swapUSDCToEURC` / `swapEURCToUSDC`,
+  test-token mint buttons (open mint, 1,000 per click), tx status with
+  QMSscan links, and a switch-network prompt when the wallet is not on
+  chain 19480.
 - Redeploy script: `contracts/script/deploy_qms.py`, deployment record:
   `contracts/qms-deployment.json`.
+
+## Use the UI
+
+1. Run the frontend (commands above) and open it in a browser with a wallet.
+2. Connect the wallet, then switch/add QMS Testnet when prompted
+   (chain ID 19480, RPC https://rpc.testnet.qms.finance,
+   explorer https://testnet.qmsscan.io, symbol QMS).
+3. Get test QMS for gas from https://faucet.testnet.qms.finance/.
+4. Click "Mint 1,000 test USDC" and/or "Mint 1,000 test EURC" in the swap
+   box (open mint on the test token contracts).
+5. Enter an amount, check the on-chain rate and estimated output, then
+   Swap. The wallet asks for an exact-amount approval first when needed,
+   then the swap transaction. Status and the QMSscan link appear in the
+   swap box, and the swap is recorded in the History tab.

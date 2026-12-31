@@ -120,7 +120,7 @@ export default function Home() {
             Swap stablecoins on <span className="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">QMS Testnet</span>
           </h1>
           <p className="mx-auto max-w-xl text-sm text-white/60 sm:text-base">
-            Swap, send, and manage USDC, EURC, and cirBTC testnet tokens in one simple dApp.
+            Swap, send, and manage test USDC and EURC on QMS Testnet in one simple dApp.
           </p>
           <div className="mt-3 flex justify-center">
             <span className="rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1 text-[11px] font-semibold text-white/55">
@@ -157,10 +157,7 @@ export default function Home() {
           <a href="https://docs.qms.finance" target="_blank" rel="noopener noreferrer" className="text-white/60 underline-offset-2 hover:text-white/80 hover:underline">
             QMS
           </a>{' '}
-          &middot; Powered by{' '}
-          <a href="https://developers.circle.com" target="_blank" rel="noopener noreferrer" className="text-white/60 underline-offset-2 hover:text-white/80 hover:underline">
-            Circle Swap Kit
-          </a>
+          &middot; Swap powered by the ArenSwap contract on QMS Testnet
         </p>
       </footer>
     </div>

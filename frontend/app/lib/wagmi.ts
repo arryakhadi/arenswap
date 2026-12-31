@@ -5,7 +5,7 @@ import { http } from 'wagmi'
 import { defineChain } from 'viem'
 import { hasWalletConnectProjectId, walletConnectProjectId } from '@/app/lib/walletEnv'
 
-export const arcTestnet = defineChain({
+export const qmsTestnet = defineChain({
   id: 19480,
   name: 'QMS Testnet',
   nativeCurrency: {
@@ -34,11 +34,14 @@ const globalForWagmi = globalThis as typeof globalThis & {
 export const wagmiConfig = globalForWagmi.__arenswapWagmiConfig ?? getDefaultConfig({
   appName: 'Arenswap',
   projectId: hasWalletConnectProjectId ? walletConnectProjectId : 'missing-walletconnect-project-id',
-  chains: [arcTestnet],
+  chains: [qmsTestnet],
   transports: {
-    [arcTestnet.id]: http('https://rpc.testnet.qms.finance'),
+    [qmsTestnet.id]: http('https://rpc.testnet.qms.finance'),
   },
   ssr: true,
 })
 
 globalForWagmi.__arenswapWagmiConfig = wagmiConfig
+
+// Backwards-compatible alias for older imports.
+export const arcTestnet = qmsTestnet

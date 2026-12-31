@@ -10,7 +10,7 @@ import {
   useSwitchChain,
   useWalletClient,
 } from 'wagmi'
-import CircleSwapBox, { type SwapSummaryState } from '@/app/components/CircleSwapBox'
+import QmsSwapBox, { type SwapSummaryState } from '@/app/components/QmsSwapBox'
 import { useAddressBook, type AddressBookEntry } from '@/app/hooks/useAddressBook'
 import { useSwapHistory, type SwapHistoryEntry, type TransactionType } from '@/app/hooks/useSwapHistory'
 import { hasWalletConnectProjectId } from '@/app/lib/walletEnv'
@@ -208,7 +208,7 @@ function TransactionReceiptModal({ receipt, onClose }: { receipt: TransactionRec
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <CopyButton value={receipt.txHash} label="Copy transaction hash" className="rounded-2xl border border-white/[0.08] px-4 py-3 text-sm font-semibold text-white/55 hover:text-white/80" />
-          <a href={explorerTxUrl(receipt.txHash)} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:from-blue-400 hover:to-indigo-500">View on Arc Explorer</a>
+          <a href={explorerTxUrl(receipt.txHash)} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:from-blue-400 hover:to-indigo-500">View on QMSscan</a>
         </div>
       </div>
     </div>
@@ -804,7 +804,7 @@ function SendMode({ presetToken, onSummaryChange }: { presetToken?: SupportedTok
           {showSendStatus && <PublicStatusTimeline steps={sendSteps} />}
           {validation && <p className="text-center text-xs text-white/30">{validation}</p>}
           {message && (status === 'success' ? <SuccessToast>{message}</SuccessToast> : <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">{message}</p>)}
-          {txHash && <a href={explorerTxUrl(txHash)} target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-blue-300/70 underline underline-offset-2">View {truncateHash(txHash)} on Arcscan</a>}
+          {txHash && <a href={explorerTxUrl(txHash)} target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-blue-300/70 underline underline-offset-2">View {truncateHash(txHash)} on QMSscan</a>}
         </div>
       )}
     </UtilityCard>
@@ -1031,7 +1031,7 @@ function UnifiedBalancePanel({ summary }: { summary: PortfolioSummaryState | nul
       <MiniRow label="Wallet" value={summary?.walletAddress ? truncateHash(summary.walletAddress) : '—'} />
       <MiniRow label="Network" value="QMS Testnet" />
       <MiniRow label="Last refreshed" value={formatTimestamp(summary?.lastRefreshed)} />
-      <MiniRow label="Arc balances" value={summary?.arcBalancesAvailable ? 'Available' : '—'} />
+      <MiniRow label="QMS balances" value={summary?.arcBalancesAvailable ? 'Available' : '—'} />
       <p className="border-b border-white/[0.06] py-2 text-xs text-white/35">Cross-chain balances planned</p>
       <button
         type="button"
@@ -1557,7 +1557,7 @@ function DashboardSideRail({
             <MiniRow label="Network" value="QMS Testnet" />
             <MiniRow label="Fee" value={swapSummary?.networkFee ?? 'Wallet estimate'} />
             <MiniRow label="Gas" value={swapSummary?.gasToken ?? 'QMS on QMS Testnet'} />
-            <MiniRow label="Route" value={swapSummary?.route ?? 'Circle Swap Kit'} />
+            <MiniRow label="Route" value={swapSummary?.route ?? 'ArenSwap contract on QMS Testnet'} />
             <MiniRow label="Status" value={swapSummary?.status === 'Fetching quote' ? <span className="inline-flex items-center gap-1.5"><Spinner /> Loading quote</span> : swapSummary?.status ?? 'Enter amount'} />
           </div>
         </SidePanel>
@@ -1639,7 +1639,7 @@ export default function TransactionDashboard() {
       </div>
       <div className="w-full">
         {mode === 'bridge' && <BridgeMode onSummaryChange={setBridgeSummary} />}
-        {mode === 'swap' && <CircleSwapBox onSummaryChange={setSwapSummary} />}
+        {mode === 'swap' && <QmsSwapBox onSummaryChange={setSwapSummary} />}
         {mode === 'send' && <SendMode presetToken={presetToken} onSummaryChange={setSendSummary} />}
         {mode === 'batch' && <BatchMode />}
         {mode === 'portfolio' && <PortfolioMode setMode={setMode} setPresetToken={setPresetToken} onSummaryChange={setPortfolioSummary} />}

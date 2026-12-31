@@ -48,6 +48,16 @@ export const ERC20_ABI = [
     outputs: [{ name: '', type: 'uint256' }],
   },
   {
+    name: 'mint',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'to', type: 'address' },
+      { name: 'amount', type: 'uint256' },
+    ],
+    outputs: [],
+  },
+  {
     name: 'allowance',
     type: 'function',
     stateMutability: 'view',
